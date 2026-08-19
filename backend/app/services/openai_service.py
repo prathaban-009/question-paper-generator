@@ -85,4 +85,24 @@ Respond strictly in valid JSON with format:
             questions=questions
         )
 
+    async def generate_json(self, system_prompt: str, user_prompt: str) -> dict:
+        """
+        Generic helper to generate strict JSON using the OpenAI API.
+        """
+        if not self.client:
+            raise ValueError("OPENAI_API_KEY is not configured.")
+
+        response = self.client.chat.completions.create(
+            model=settings.OPENAI_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
+            ],
+            response_format={"type": "json_object"},
+            temperature=0.7,
+        )
+
+        content = response.choices[0].message.content
+        return json.loads(content)
+
 openai_service = OpenAIService()

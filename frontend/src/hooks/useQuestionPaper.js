@@ -5,6 +5,7 @@ export const generateTempId = () => Math.random().toString(36).substr(2, 9);
 
 const createEmptySubQuestion = () => ({
   frontendId: generateTempId(),
+  sub_question_id: generateTempId(),
   marks: 0,
   difficulty: 'MEDIUM',
   co_ids: [],
@@ -24,6 +25,7 @@ const createEmptySubQuestion = () => ({
 
 const createEmptyAlternative = () => ({
   frontendId: generateTempId(),
+  alternative_id: generateTempId(),
   type: 'OR',
   total_marks: 0,
   sub_questions: [createEmptySubQuestion()]
@@ -31,6 +33,7 @@ const createEmptyAlternative = () => ({
 
 const createEmptyMainQuestion = () => ({
   frontendId: generateTempId(),
+  question_id: generateTempId(),
   total_marks: 0,
   sub_questions: [createEmptySubQuestion()],
   alternative_question: null,
@@ -40,6 +43,7 @@ const createEmptyMainQuestion = () => ({
 
 const createEmptySection = () => ({
   frontendId: generateTempId(),
+  section_id: generateTempId(),
   section_name: '',
   instructions: '',
   section_total_marks: 0,

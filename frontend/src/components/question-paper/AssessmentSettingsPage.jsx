@@ -24,6 +24,7 @@ export default function AssessmentSettingsPage({ courseId, initialConfig, onNext
     semester: '',
     faculty_name: '',
     exam_date: '',
+    exam_type: '',
     sections: []
   });
 
@@ -86,9 +87,15 @@ export default function AssessmentSettingsPage({ courseId, initialConfig, onNext
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
-          <div style={{ gridColumn: '1 / -1' }}>
-            <label style={{ display: 'block', fontWeight: '500', marginBottom: '0.5rem', color: '#374151' }}>Assessment Title Alias (Internal Use)</label>
-            <input type="text" value={config.assessment_alias} onChange={e => handleUpdate('assessment_alias', e.target.value)} placeholder="e.g. IA1 Spring 2026" style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '2px' }} />
+          <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem' }}>
+            <div>
+              <label style={{ display: 'block', fontWeight: '500', marginBottom: '0.5rem', color: '#374151' }}>Assessment Title Alias (Internal Use)</label>
+              <input type="text" value={config.assessment_alias || ''} onChange={e => handleUpdate('assessment_alias', e.target.value)} placeholder="e.g. IA1 Spring 2026" style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '2px' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontWeight: '500', marginBottom: '0.5rem', color: '#374151' }}>Exam Type</label>
+              <input type="text" value={config.exam_type || ''} onChange={e => handleUpdate('exam_type', e.target.value)} placeholder="e.g. Internal Assessment 1" style={{ width: '100%', padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '2px' }} />
+            </div>
           </div>
           
           <div>

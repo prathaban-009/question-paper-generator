@@ -7,6 +7,8 @@ from app.schemas.question_paper import (
     QuestionPaperResponse
 )
 from app.services.question_paper_service import question_paper_service
+from app.services.export_service import export_service
+from fastapi.responses import StreamingResponse
 
 router = APIRouter()
 
@@ -33,6 +35,17 @@ from app.services.ai_distribution_service import ai_distribution_service
 )
 async def auto_distribute_sections(payload: AutoDistributeRequest):
     return await ai_distribution_service.distribute_questions(payload)
+
+from app.schemas.question_paper import RegenerateQuestionRequest, MainQuestion
+
+@router.post(
+    "/regenerate-question",
+    response_model=MainQuestion,
+    status_code=status.HTTP_200_OK,
+    summary="Regenerate a specific question using AI"
+)
+async def regenerate_question(payload: RegenerateQuestionRequest):
+    return await ai_distribution_service.regenerate_question(payload)
 
 
 @router.get(
@@ -82,3 +95,25 @@ async def update_question_paper(paper_id: str, payload: QuestionPaperUpdate):
 )
 async def delete_question_paper(paper_id: str):
     return await question_paper_service.delete_question_paper(paper_id)
+
+@router.get(
+    "/{paper_id}/export/docx",
+    summary="Export Question Paper as DOCX",
+    description="Dynamically generates a Word Document (.docx) for the requested paper."
+)
+async def export_question_paper_docx(paper_id: str):
+    # Fetch paper data
+    paper_dict = await question_paper_service.get_question_paper_by_id(paper_id)
+    
+    # Generate the file
+    file_stream = export_service.generate_docx(paper_dict)
+    
+    # Return as StreamingResponse
+    headers = {
+        'Content-Disposition': f'attachment; filename="Question_Paper_{paper_id}.docx"'
+    }
+    return StreamingResponse(
+        file_stream, 
+        headers=headers, 
+        media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )

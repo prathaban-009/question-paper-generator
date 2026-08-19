@@ -3,7 +3,7 @@
  */
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
-export const SYLLABUS_API_URL = import.meta.env.VITE_SYLLABUS_API_URL || 'http://172.16.157.3:8000/api/syllabus';
+export const SYLLABUS_API_URL = import.meta.env.VITE_SYLLABUS_API_URL || 'http://localhost:8000/api/local-syllabus';
 
 export const apiClient = {
   /**

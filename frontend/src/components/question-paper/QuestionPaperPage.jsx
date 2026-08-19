@@ -4,10 +4,13 @@ import { useCourseData } from '../../hooks/useCourseData';
 import { questionPaperService } from '../../api/questionPaperService';
 import PaperMetadata from './PaperMetadata';
 import SectionCard from './SectionCard';
-import SectionList from './SectionList';
 import QuestionPaperPreview from './QuestionPaperPreview';
 import QuestionPaperSummary from './QuestionPaperSummary';
-import { Save, Eye } from 'lucide-react';
+import AiDistributionSettingsModal from './AiDistributionSettingsModal';
+import GenerationProgressPage from './GenerationProgressPage';
+import QuestionReviewPage from './QuestionReviewPage';
+import ConfirmedPaperView from './ConfirmedPaperView';
+import { Save, Eye, ArrowLeft } from 'lucide-react';
 
 // Serializer removes frontendId
 const serializeQuestionPaper = (paper) => {
@@ -88,19 +91,29 @@ export default function QuestionPaperPage({ initialConfig }) {
   const [notification, setNotification] = useState(null);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [isReviewMode, setIsReviewMode] = useState(false);
+  const [generatedPaperId, setGeneratedPaperId] = useState(null);
 
-  const handleAutoDistributeAI = async () => {
+  const handleOpenAiModal = () => {
+    setShowAiModal(true);
+  };
+
+  const handleAutoDistributeAI = async (distributionSettings) => {
+    setShowAiModal(false);
     setIsGeneratingAI(true);
     setNotification(null);
     try {
       const payload = {
         course_context: courseContext,
-        sections: qp.paper.sections,
-        total_marks: parseFloat(qp.paper.total_marks) || 0
+        sections: qp.paper.sections.map(s => ({ ...s, section_id: s.section_id || s.frontendId })),
+        total_marks: parseFloat(qp.paper.total_marks) || 0,
+        ...distributionSettings
       };
       const newSections = await questionPaperService.autoDistributeAI(payload);
       qp.setPaper(prev => ({ ...prev, sections: newSections }));
       setNotification({ type: 'success', message: 'AI successfully distributed marks and mapped syllabus!' });
+      setIsReviewMode(true);
     } catch (err) {
       setNotification({ type: 'error', message: err.message || 'AI Auto-Distribution failed.' });
     } finally {
@@ -163,8 +176,9 @@ export default function QuestionPaperPage({ initialConfig }) {
       const payload = serializeQuestionPaper(qp.paper);
       const response = await questionPaperService.createPaper(payload);
       setShowPreview(false);
-      setNotification({ type: 'success', message: `Paper Generated Successfully! ID: ${response.id || response.paper_id}` });
-      // Here you would navigate to the next step, e.g. /generation
+      setIsReviewMode(false);
+      setGeneratedPaperId(response.id || response.paper_id);
+      setNotification({ type: 'success', message: `Paper Generated Successfully!` });
     } catch (err) {
       setNotification({ type: 'error', message: err.message || 'Failed to generate paper. Backend validation might have failed.' });
     } finally {
@@ -172,8 +186,46 @@ export default function QuestionPaperPage({ initialConfig }) {
     }
   };
 
+  if (isGeneratingAI) {
+    return <GenerationProgressPage />;
+  }
+
+  if (generatedPaperId) {
+    return (
+      <ConfirmedPaperView 
+        paperId={generatedPaperId}
+        onGoHome={() => window.location.reload()}
+      />
+    );
+  }
+
+  if (isReviewMode) {
+    return (
+      <div>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1rem' }}>
+          <button onClick={() => setIsReviewMode(false)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'none', border: '1px solid #ccc', padding: '0.5rem 1rem', cursor: 'pointer', borderRadius: '4px' }}>
+            <ArrowLeft size={16} /> Back to Builder
+          </button>
+        </div>
+        <QuestionReviewPage 
+          qp={qp} 
+          courseContext={courseContext} 
+          onConfirmPaper={handleGenerate} 
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem' }}>
+      
+      {showAiModal && (
+        <AiDistributionSettingsModal 
+          sections={qp.paper.sections}
+          onClose={() => setShowAiModal(false)}
+          onGenerate={handleAutoDistributeAI}
+        />
+      )}
       
       {showPreview && (
         <QuestionPaperPreview 
@@ -188,9 +240,9 @@ export default function QuestionPaperPage({ initialConfig }) {
         
         <div style={{ display: 'flex', gap: '1rem' }}>
           <button 
-            onClick={handleAutoDistributeAI}
-            disabled={isGeneratingAI}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1.5rem', background: isGeneratingAI ? '#9ca3af' : '#10b981', color: 'white', border: 'none', borderRadius: '4px', cursor: isGeneratingAI ? 'not-allowed' : 'pointer', fontWeight: 'bold', boxShadow: isGeneratingAI ? 'none' : '0 4px 6px -1px rgba(16, 185, 129, 0.4)' }}
+            onClick={handleOpenAiModal}
+            disabled={isGeneratingAI || qp.paper.sections.length === 0}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1.5rem', background: (isGeneratingAI || qp.paper.sections.length === 0) ? '#9ca3af' : '#10b981', color: 'white', border: 'none', borderRadius: '4px', cursor: (isGeneratingAI || qp.paper.sections.length === 0) ? 'not-allowed' : 'pointer', fontWeight: 'bold', boxShadow: (isGeneratingAI || qp.paper.sections.length === 0) ? 'none' : '0 4px 6px -1px rgba(16, 185, 129, 0.4)' }}
             title="Intelligently distribute marks and syllabus units using AI"
           >
             {isGeneratingAI ? '🤖 AI Thinking...' : '⚡ Auto-Distribute (AI)'}
@@ -308,15 +360,7 @@ export default function QuestionPaperPage({ initialConfig }) {
 
         {/* SECTION CONTENT */}
         <div style={{ position: 'relative' }}>
-          {isGeneratingAI && (
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(255,255,255,0.9)', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: '8px' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🤖</div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#1f2937', marginBottom: '0.5rem' }}>AI is analyzing your syllabus...</h2>
-              <p style={{ color: '#6b7280' }}>Please wait while the AI intelligently maps topics, configures Knowledge Levels, and calculates mark distributions.</p>
-            </div>
-          )}
-          
-          <div style={{ opacity: isGeneratingAI ? 0.3 : 1, pointerEvents: isGeneratingAI ? 'none' : 'auto' }}>
+          <div>
             {qp.paper.sections[selectedSectionIndex] ? (
               <SectionCard 
                 key={qp.paper.sections[selectedSectionIndex].section_id || selectedSectionIndex}

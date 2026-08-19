@@ -18,6 +18,11 @@ async def lifespan(app: FastAPI):
     await close_mongo_connection()
 
 
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi import Request
+import logging
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
@@ -48,3 +53,11 @@ def root():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    logging.error(f"Validation Error: {exc.errors()} \n Body: {exc.body}")
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors()}
+    )

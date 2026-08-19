@@ -49,17 +49,17 @@ class QuestionContextService:
         courses_list = data if isinstance(data, list) else data.get("courses", [])
         matched_course = None
         for c in courses_list:
-            if isinstance(c, dict) and (c.get("course_id") == course_id or c.get("code") == course_id):
+            if isinstance(c, dict) and (c.get("course_id") == course_id or c.get("code") == course_id or c.get("course_code") == course_id):
                 matched_course = c
                 break
         
         if not matched_course:
             # Maybe the search returned exactly the course we wanted if it's a single object
-            if isinstance(data, dict) and (data.get("course_id") == course_id or data.get("code") == course_id):
+            if isinstance(data, dict) and (data.get("course_id") == course_id or data.get("code") == course_id or data.get("course_code") == course_id):
                 matched_course = data
             else:
                 # If there's no list and it just returned a single result, let's just use it assuming it's the right course
-                if isinstance(data, dict) and "course_id" not in data and "courses" not in data:
+                if isinstance(data, dict) and "course_id" not in data and "course_code" not in data and "courses" not in data:
                    matched_course = data
 
         if not matched_course:
@@ -78,7 +78,7 @@ class QuestionContextService:
         # Extract Course Outcomes
         cos_raw = raw_course.get("course_outcomes", [])
         parsed_cos = []
-        if isinstance(cos_raw, list):
+        if isinstance(cos_raw, list) and len(cos_raw) > 0:
             for co in cos_raw:
                 if isinstance(co, dict):
                     co_id = co.get("co_id") or co.get("id") or "UNKNOWN_CO"
@@ -123,6 +123,18 @@ class QuestionContextService:
                                 parsed_topics.append(TopicNode(id=f"T{j+1}", name=t))
                                 
                     parsed_units.append(UnitNode(id=unit_id, name=unit_name, topics=parsed_topics))
+                    
+                    # If global COs were empty, try to gather them from the unit's course_outcomes
+                    if len(parsed_cos) == 0:
+                        unit_cos = u.get("course_outcomes", [])
+                        for co in unit_cos:
+                            if isinstance(co, dict):
+                                co_id = co.get("co_id") or co.get("id") or f"CO_{len(parsed_cos)+1}"
+                                desc = co.get("description") or co.get("text") or "No description"
+                                # Avoid duplicates by ID or description
+                                if not any(existing.co_id == co_id for existing in parsed_cos):
+                                    parsed_cos.append(CourseOutcome(co_id=co_id, description=desc))
+
                 elif isinstance(u, str):
                     parsed_units.append(UnitNode(id=f"Unit {i+1}", name=u))
 

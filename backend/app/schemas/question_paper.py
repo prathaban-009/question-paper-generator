@@ -151,8 +151,29 @@ class QuestionPaperResponse(QuestionPaperBase):
     created_at: str
     updated_at: str
 
+class DifficultyDistribution(BaseModel):
+    easy_percent: int = Field(default=30, ge=0, le=100)
+    medium_percent: int = Field(default=50, ge=0, le=100)
+    hard_percent: int = Field(default=20, ge=0, le=100)
+
+class SectionKnowledgeLevelDistribution(BaseModel):
+    section_id: str
+    allowed_k_levels: List[str] = Field(default_factory=list, description="Allowed knowledge levels e.g. ['K1', 'K2']")
+    k_level_distribution: Dict[str, int] = Field(default_factory=dict, description="e.g. {'K1': 50, 'K2': 50}")
+
 class AutoDistributeRequest(BaseModel):
     course_context: Optional[Dict[str, Any]] = Field(default=None, description="The syllabus context containing units")
     sections: List[Section] = Field(..., description="The sections configuration to be distributed")
     total_marks: float = Field(..., ge=0, description="The total marks for the paper")
+    difficulty_distribution: Optional[DifficultyDistribution] = Field(default=None, description="Global difficulty percentages")
+    section_k_levels: Optional[List[SectionKnowledgeLevelDistribution]] = Field(default=None, description="Knowledge level constraints per section")
+
+class RegenerateQuestionRequest(BaseModel):
+    target_question: MainQuestion
+    section_id: str
+    course_context: Optional[Dict[str, Any]] = Field(default=None)
+    difficulty_override: Optional[str] = Field(default=None)
+    k_level_override: Optional[str] = Field(default=None)
+    custom_instruction: Optional[str] = Field(default=None)
+    paper_context: List[Section] = Field(default_factory=list, description="Existing generated questions for uniqueness constraint")
 

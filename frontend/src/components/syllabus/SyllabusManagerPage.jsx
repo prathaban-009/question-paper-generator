@@ -141,8 +141,11 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
                 {draftedPapers.map(paper => (
                   <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #f59e0b' }}>
-                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827' }}>{paper.course_id || 'Untitled Paper'}</h3>
-                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>Exam: {paper.exam_type || 'N/A'}</p>
+                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
+                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
+                      Course: {paper.course_id || 'N/A'} <br/>
+                      Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
+                    </p>
                     <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
                   </div>
                 ))}
@@ -163,8 +166,11 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
                 {createdPapers.map(paper => (
                   <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
-                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827' }}>{paper.course_id || 'Untitled Paper'}</h3>
-                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>Exam: {paper.exam_type || 'N/A'}</p>
+                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
+                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
+                      Course: {paper.course_id || 'N/A'} <br/>
+                      Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
+                    </p>
                     <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
                   </div>
                 ))}
