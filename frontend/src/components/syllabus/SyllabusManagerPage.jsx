@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { localSyllabusService } from '../../api/localSyllabusService';
 import { questionPaperService } from '../../api/questionPaperService';
 import SyllabusEditor from './SyllabusEditor';
-import { PlusCircle, FileText, Edit2, CheckCircle, Clock } from 'lucide-react';
+import { PlusCircle, FileText, Edit2, CheckCircle, Clock, Eye, Trash2, Edit3 } from 'lucide-react';
 
-export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
+export default function SyllabusManagerPage({ onGoToQuestionPaper, onViewPaper, onContinueEditing }) {
   const [syllabuses, setSyllabuses] = useState([]);
   const [questionPapers, setQuestionPapers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +35,16 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
     }
   };
 
+  const handleDeletePaper = async (paperId) => {
+    if (!window.confirm("Are you sure you want to delete this paper?")) return;
+    try {
+      await questionPaperService.deletePaper(paperId);
+      setQuestionPapers(prev => prev.filter(p => p.paper_id !== paperId));
+    } catch (err) {
+      alert(err.message || "Failed to delete paper");
+    }
+  };
+
   const handleCreateNew = () => {
     setSelectedCourseCode(null);
     setIsEditing(true);
@@ -54,7 +64,7 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
   }
 
   const draftedPapers = questionPapers.filter(p => p.status === 'DRAFT' || !p.status);
-  const createdPapers = questionPapers.filter(p => p.status !== 'DRAFT' && p.status);
+  const createdPapers = questionPapers.filter(p => p.status === 'CONFIRMED');
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem' }}>
@@ -140,13 +150,30 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
                 {draftedPapers.map(paper => (
-                  <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #f59e0b' }}>
-                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
-                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
-                      Course: {paper.course_id || 'N/A'} <br/>
-                      Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
-                    </p>
-                    <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
+                  <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #f59e0b', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ flex: 1 }}>
+                      <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
+                      <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
+                        Course: {paper.course_id || 'N/A'} <br/>
+                        Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
+                      </p>
+                      <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
+                    </div>
+                    <div style={{ marginTop: '1rem', borderTop: '1px solid #e5e7eb', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <button 
+                        onClick={() => handleDeletePaper(paper.paper_id)}
+                        style={{ display: 'flex', alignItems: 'center', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '0.25rem' }}
+                        title="Delete"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      <button 
+                        onClick={() => onContinueEditing(paper.paper_id)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#4f46e5', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.875rem' }}
+                      >
+                        <Edit3 size={16} /> Continue
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -165,13 +192,30 @@ export default function SyllabusManagerPage({ onGoToQuestionPaper }) {
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
                 {createdPapers.map(paper => (
-                  <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
-                    <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
-                    <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
-                      Course: {paper.course_id || 'N/A'} <br/>
-                      Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
-                    </p>
-                    <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
+                  <div key={paper.paper_id} style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: '6px', padding: '1.25rem', borderLeft: '4px solid #10b981', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ flex: 1 }}>
+                      <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.125rem', color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={paper.title || paper.course_id}>{paper.title || paper.course_id || 'Untitled Paper'}</h3>
+                      <p style={{ margin: '0 0 1rem 0', color: '#4b5563', fontSize: '0.875rem' }}>
+                        Course: {paper.course_id || 'N/A'} <br/>
+                        Exam: {paper.exam_type && paper.exam_type !== 'N/A' ? paper.exam_type : (paper.assessment_alias || 'N/A')}
+                      </p>
+                      <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>ID: {paper.paper_id}</div>
+                    </div>
+                    <div style={{ marginTop: '1rem', borderTop: '1px solid #e5e7eb', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <button 
+                        onClick={() => handleDeletePaper(paper.paper_id)}
+                        style={{ display: 'flex', alignItems: 'center', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '0.25rem' }}
+                        title="Delete"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      <button 
+                        onClick={() => onViewPaper(paper.paper_id)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#10b981', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.875rem' }}
+                      >
+                        <Eye size={16} /> View Paper
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

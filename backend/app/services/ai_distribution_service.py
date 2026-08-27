@@ -169,7 +169,21 @@ Rules for generation:
             raise ValueError(f"AI Generation failed: {str(e)}")
 
     async def regenerate_question(self, request: Any) -> MainQuestion:
-        system_prompt = "You are an academic professor. Regenerate a SINGLE main question based on the user's constraints. Return strict JSON."
+        system_prompt = """
+You are an academic professor. Regenerate a SINGLE main question based on the user's constraints. 
+CRITICAL INSTRUCTIONS:
+1. BLOOM'S TAXONOMY: You MUST strictly adhere to the provided knowledge_level (K1-K6).
+   - K1 (Remember): Define, List, State, Identify
+   - K2 (Understand): Explain, Describe, Summarize, Discuss
+   - K3 (Apply): Solve, Apply, Calculate, Demonstrate
+   - K4 (Analyze): Analyze, Compare, Contrast, Differentiate
+   - K5 (Evaluate): Evaluate, Assess, Justify, Recommend
+   - K6 (Create): Design, Formulate, Propose, Create
+2. MARKS: The complexity, depth, and expected length of the answer MUST scale with the `marks` provided for the question. A 2-mark question should be brief, while a 10-mark question should require extensive detail or complex problem-solving.
+3. SYLLABUS ALIGNMENT: You MUST base the question strictly on the provided `course_context` (units and topics).
+4. MISSING CONTEXT: If the CO (Course Outcome) or topic assigned to this question is null or empty, you MUST logically infer and assign a relevant topic/unit from the syllabus to ensure appropriate weightage.
+5. JSON STRUCTURE: Return strict JSON matching the expected output schema.
+        """
         
         user_prompt = {
             "course_context": request.course_context,
@@ -216,6 +230,90 @@ Rules for generation:
             return mq
         except Exception as e:
             print(f"AI Regeneration Failed: {e}")
-            raise ValueError(f"AI Regeneration failed: {str(e)}")
+    async def generate_paper_content(self, request: Any) -> List[Section]:
+        system_prompt = """
+You are an expert academic professor. Your task is to generate the textual content for an exam question paper based on the exact structure provided.
+CRITICAL INSTRUCTIONS:
+1. BLOOM'S TAXONOMY: You MUST strictly adhere to the provided knowledge_level (K1-K6).
+   - K1 (Remember): Define, List, State, Identify
+   - K2 (Understand): Explain, Describe, Summarize, Discuss
+   - K3 (Apply): Solve, Apply, Calculate, Demonstrate
+   - K4 (Analyze): Analyze, Compare, Contrast, Differentiate
+   - K5 (Evaluate): Evaluate, Assess, Justify, Recommend
+   - K6 (Create): Design, Formulate, Propose, Create
+2. MARKS: The complexity, depth, and expected length of the answer MUST scale with the `marks` provided for the question. A 2-mark question should be brief, while a 10-mark question should require extensive detail or complex problem-solving.
+3. SYLLABUS ALIGNMENT: You MUST base the question strictly on the provided `course_context` (units and topics).
+4. MISSING CONTEXT: If the CO (Course Outcome) or topic assigned to a particular question is null or empty, you MUST logically infer and assign a relevant topic/unit from the syllabus to ensure appropriate weightage and distribution across the overall question paper.
+5. JSON STRUCTURE: The output MUST be a strict JSON matching the input sections array exactly, but with `manual_question_text` filled in with high-quality academic questions.
+        """
+        
+        user_prompt = {
+            "course_context": request.course_context,
+            "sections_to_populate": [s.dict() for s in request.sections],
+            "expected_output_json_schema": {
+                "sections": [
+                    {
+                        "section_id": "string",
+                        "main_questions": [
+                            {
+                                "question_id": "string",
+                                "sub_questions": [
+                                    {
+                                        "sub_question_id": "string",
+                                        "manual_question_text": "string (the generated question text)"
+                                    }
+                                ],
+                                "alternative_question": {
+                                    "alternative_id": "string",
+                                    "sub_questions": [
+                                        {
+                                            "sub_question_id": "string",
+                                            "manual_question_text": "string (the generated question text)"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+        
+        try:
+            print("Calling OpenAI API for Content Generation...")
+            response_json = await openai_service.generate_json(system_prompt, json.dumps(user_prompt, indent=2))
+            
+            # Map generated texts back to the original sections
+            generated_sections = response_json.get("sections", [])
+            
+            # Quick lookup map for O(1) text retrieval
+            text_map = {}
+            for ai_sec in generated_sections:
+                for ai_mq in ai_sec.get("main_questions", []):
+                    for ai_sq in ai_mq.get("sub_questions", []):
+                        text_map[ai_sq.get("sub_question_id")] = ai_sq.get("manual_question_text", "")
+                    if ai_mq.get("alternative_question"):
+                        for ai_alt_sq in ai_mq["alternative_question"].get("sub_questions", []):
+                            text_map[ai_alt_sq.get("sub_question_id")] = ai_alt_sq.get("manual_question_text", "")
+            
+            populated_sections = []
+            for sec in request.sections:
+                for mq in sec.main_questions:
+                    # Update main sub-questions
+                    for sq in mq.sub_questions:
+                        if not sq.manual_question_text or sq.manual_question_text == "No text generated.":
+                            sq.manual_question_text = text_map.get(sq.sub_question_id, sq.manual_question_text)
+                    
+                    # Update alternative sub-questions
+                    if mq.alternative_question:
+                        for alt_sq in mq.alternative_question.sub_questions:
+                            if not alt_sq.manual_question_text or alt_sq.manual_question_text == "No text generated.":
+                                alt_sq.manual_question_text = text_map.get(alt_sq.sub_question_id, alt_sq.manual_question_text)
+                populated_sections.append(sec)
+                
+            return populated_sections
+        except Exception as e:
+            print(f"AI Content Generation Failed: {e}")
+            raise ValueError(f"AI Content Generation failed: {str(e)}")
 
 ai_distribution_service = AIDistributionService()

@@ -193,6 +193,8 @@ export function useQuestionPaper(initialState = null) {
     setPaper(prev => {
       const newSections = [...prev.sections];
       const newQuestions = [...newSections[sectionIndex].main_questions];
+      newQuestions[questionIndex] = { ...newQuestions[questionIndex] };
+      
       if (newQuestions[questionIndex].alternative_question) {
         newQuestions[questionIndex].alternative_question = null;
       } else {
@@ -207,6 +209,8 @@ export function useQuestionPaper(initialState = null) {
     setPaper(prev => {
       const newSections = [...prev.sections];
       const newQuestions = [...newSections[sectionIndex].main_questions];
+      newQuestions[questionIndex] = { ...newQuestions[questionIndex] };
+      
       if (newQuestions[questionIndex].alternative_question) {
         newQuestions[questionIndex].alternative_question = {
           ...newQuestions[questionIndex].alternative_question,
@@ -222,6 +226,8 @@ export function useQuestionPaper(initialState = null) {
     setPaper(prev => {
       const newSections = [...prev.sections];
       const newQuestions = [...newSections[sectionIndex].main_questions];
+      newQuestions[questionIndex] = { ...newQuestions[questionIndex] };
+      
       if (newQuestions[questionIndex].alternative_question) {
         newQuestions[questionIndex].alternative_question = {
           ...newQuestions[questionIndex].alternative_question,
@@ -240,10 +246,16 @@ export function useQuestionPaper(initialState = null) {
     setPaper(prev => {
       const newSections = [...prev.sections];
       const newQuestions = [...newSections[sectionIndex].main_questions];
+      newQuestions[questionIndex] = { ...newQuestions[questionIndex] };
+      
       if (newQuestions[questionIndex].alternative_question) {
         const newSubQuestions = [...newQuestions[questionIndex].alternative_question.sub_questions];
         newSubQuestions[subIndex] = { ...newSubQuestions[subIndex], [field]: value };
-        newQuestions[questionIndex].alternative_question.sub_questions = newSubQuestions;
+        
+        newQuestions[questionIndex].alternative_question = {
+          ...newQuestions[questionIndex].alternative_question,
+          sub_questions: newSubQuestions
+        };
       }
       newSections[sectionIndex] = { ...newSections[sectionIndex], main_questions: newQuestions };
       return { ...prev, sections: newSections };
@@ -254,8 +266,13 @@ export function useQuestionPaper(initialState = null) {
     setPaper(prev => {
       const newSections = [...prev.sections];
       const newQuestions = [...newSections[sectionIndex].main_questions];
+      newQuestions[questionIndex] = { ...newQuestions[questionIndex] };
+      
       if (newQuestions[questionIndex].alternative_question) {
-        newQuestions[questionIndex].alternative_question.sub_questions = newQuestions[questionIndex].alternative_question.sub_questions.filter((_, i) => i !== subIndex);
+        newQuestions[questionIndex].alternative_question = {
+          ...newQuestions[questionIndex].alternative_question,
+          sub_questions: newQuestions[questionIndex].alternative_question.sub_questions.filter((_, i) => i !== subIndex)
+        };
       }
       newSections[sectionIndex] = { ...newSections[sectionIndex], main_questions: newQuestions };
       return { ...prev, sections: newSections };

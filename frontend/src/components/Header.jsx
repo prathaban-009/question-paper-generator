@@ -1,8 +1,8 @@
 import React from 'react';
-import { BookOpen, Sparkles, Server } from 'lucide-react';
+import { BookOpen, Sparkles, Server, LayoutDashboard } from 'lucide-react';
 import { SYLLABUS_API_URL } from '../api/client';
 
-export default function Header({ onSearchSyllabus }) {
+export default function Header({ onSearchSyllabus, onGoToDashboard, currentView }) {
   return (
     <header className="glass-card" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -16,6 +16,16 @@ export default function Header({ onSearchSyllabus }) {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        {currentView !== 'DASHBOARD' && (
+          <button 
+            onClick={onGoToDashboard}
+            className="btn-secondary" 
+            style={{ fontSize: '0.85rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid #ccc', background: 'white', borderRadius: '0.5rem', cursor: 'pointer' }}
+          >
+            <LayoutDashboard size={16} /> Dashboard
+          </button>
+        )}
+
         <button 
           onClick={onSearchSyllabus}
           className="btn-primary" 

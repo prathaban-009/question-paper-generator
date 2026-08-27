@@ -224,7 +224,7 @@ class QuestionPaperService:
         await self.validate_course_and_cos(paper_dict["course_id"], co_ids)
 
         now_iso = datetime.now(timezone.utc).isoformat()
-        paper_dict["status"] = "DRAFT"
+        paper_dict["status"] = paper_dict.get("status") or "DRAFT"
         paper_dict["is_deleted"] = False
         paper_dict["created_at"] = now_iso
         paper_dict["updated_at"] = now_iso

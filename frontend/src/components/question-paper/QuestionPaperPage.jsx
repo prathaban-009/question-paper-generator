@@ -62,7 +62,7 @@ const serializeQuestionPaper = (paper) => {
   return clone;
 };
 
-export default function QuestionPaperPage({ initialConfig }) {
+export default function QuestionPaperPage({ initialConfig, resumePaperId, onFinish }) {
   const initData = initialConfig ? { 
     ...defaultQuestionPaper, 
     ...initialConfig,
@@ -95,6 +95,39 @@ export default function QuestionPaperPage({ initialConfig }) {
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [generatedPaperId, setGeneratedPaperId] = useState(null);
 
+  useEffect(() => {
+    if (resumePaperId) {
+      const loadPaper = async () => {
+        try {
+          const fetchedPaper = await questionPaperService.getPaper(resumePaperId);
+          
+          // Recursively add frontendId so React keys work
+          const addFrontendIds = (obj) => {
+            if (!obj) return;
+            if (!obj.frontendId) obj.frontendId = generateTempId();
+            if (obj.sections) obj.sections.forEach(addFrontendIds);
+            if (obj.main_questions) obj.main_questions.forEach(addFrontendIds);
+            if (obj.sub_questions) obj.sub_questions.forEach(addFrontendIds);
+            if (obj.alternative_question) addFrontendIds(obj.alternative_question);
+          };
+          addFrontendIds(fetchedPaper);
+
+          // Check if any question has manual_question_text to decide if we should jump to Review Mode
+          const hasGeneratedText = fetchedPaper.sections?.some(s => 
+            s.main_questions?.some(mq => mq.manual_question_text || mq.sub_questions?.some(sq => sq.manual_question_text))
+          );
+          
+          qp.setPaper(fetchedPaper);
+          if (hasGeneratedText) setIsReviewMode(true);
+        } catch(e) {
+          console.error("Failed to load draft:", e);
+          setNotification({ type: 'error', message: 'Failed to load draft paper.' });
+        }
+      };
+      loadPaper();
+    }
+  }, [resumePaperId]);
+
   const handleOpenAiModal = () => {
     setShowAiModal(true);
   };
@@ -126,9 +159,15 @@ export default function QuestionPaperPage({ initialConfig }) {
     setNotification(null);
     try {
       const payload = serializeQuestionPaper(qp.paper);
-      // Assuming it's a new paper
-      const response = await questionPaperService.createPaper(payload);
-      setNotification({ type: 'success', message: `Paper Saved Successfully! ID: ${response.id || response.paper_id}` });
+      payload.status = 'DRAFT';
+      let response;
+      if (qp.paper.paper_id) {
+         response = await questionPaperService.updatePaper(qp.paper.paper_id, payload);
+      } else {
+         response = await questionPaperService.createPaper(payload);
+         qp.setPaper(prev => ({ ...prev, paper_id: response.paper_id || response.id }));
+      }
+      setNotification({ type: 'success', message: `Draft Saved Successfully!` });
     } catch (err) {
       setNotification({ type: 'error', message: err.message || 'Failed to save paper.' });
     } finally {
@@ -173,14 +212,41 @@ export default function QuestionPaperPage({ initialConfig }) {
     setIsSaving(true);
     setNotification(null);
     try {
-      const payload = serializeQuestionPaper(qp.paper);
-      const response = await questionPaperService.createPaper(payload);
+      const serializedPaper = serializeQuestionPaper(qp.paper);
+      const payload = {
+        course_context: courseContext,
+        sections: serializedPaper.sections,
+        total_marks: parseFloat(serializedPaper.total_marks) || 0
+      };
+      const updatedSections = await questionPaperService.generatePaperContent(payload);
+      qp.setPaper(prev => ({ ...prev, sections: updatedSections }));
       setShowPreview(false);
-      setIsReviewMode(false);
-      setGeneratedPaperId(response.id || response.paper_id);
-      setNotification({ type: 'success', message: `Paper Generated Successfully!` });
+      setIsReviewMode(true);
+      setNotification({ type: 'success', message: `Content Generated Successfully! Please review.` });
     } catch (err) {
-      setNotification({ type: 'error', message: err.message || 'Failed to generate paper. Backend validation might have failed.' });
+      setNotification({ type: 'error', message: err.message || 'Failed to generate paper content.' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmFinal = async () => {
+    setIsSaving(true);
+    setNotification(null);
+    try {
+      const payload = serializeQuestionPaper(qp.paper);
+      payload.status = 'CONFIRMED';
+      let response;
+      if (qp.paper.paper_id) {
+         response = await questionPaperService.updatePaper(qp.paper.paper_id, payload);
+      } else {
+         response = await questionPaperService.createPaper(payload);
+      }
+      setIsReviewMode(false);
+      setGeneratedPaperId(response.id || response.paper_id || qp.paper.paper_id);
+      setNotification({ type: 'success', message: `Paper Saved Successfully!` });
+    } catch (err) {
+      setNotification({ type: 'error', message: err.message || 'Failed to save finalized paper.' });
     } finally {
       setIsSaving(false);
     }
@@ -202,15 +268,30 @@ export default function QuestionPaperPage({ initialConfig }) {
   if (isReviewMode) {
     return (
       <div>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1rem' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1rem', display: 'flex', justifyContent: 'space-between' }}>
           <button onClick={() => setIsReviewMode(false)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'none', border: '1px solid #ccc', padding: '0.5rem 1rem', cursor: 'pointer', borderRadius: '4px' }}>
             <ArrowLeft size={16} /> Back to Builder
           </button>
+          
+          <button 
+            onClick={handleSaveDraft}
+            disabled={isSaving}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1.5rem', background: 'white', color: '#374151', border: '1px solid #d1d5db', borderRadius: '4px', cursor: isSaving ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}
+          >
+            <Save size={18} /> {isSaving ? 'Saving...' : 'Save Draft'}
+          </button>
         </div>
+        
+        {notification && (
+          <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1rem', marginBottom: '1rem', borderRadius: '6px', background: notification.type === 'success' ? '#d1fae5' : '#fee2e2', color: notification.type === 'success' ? '#065f46' : '#991b1b' }}>
+            {notification.message}
+          </div>
+        )}
+
         <QuestionReviewPage 
           qp={qp} 
           courseContext={courseContext} 
-          onConfirmPaper={handleGenerate} 
+          onConfirmPaper={handleConfirmFinal} 
         />
       </div>
     );

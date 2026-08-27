@@ -23,7 +23,7 @@ router = APIRouter()
 async def create_question_paper(payload: QuestionPaperCreate):
     return await question_paper_service.create_question_paper(payload)
 
-from app.schemas.question_paper import AutoDistributeRequest, Section
+from app.schemas.question_paper import AutoDistributeRequest, GeneratePaperContentRequest, Section
 from app.services.ai_distribution_service import ai_distribution_service
 
 @router.post(
@@ -35,6 +35,15 @@ from app.services.ai_distribution_service import ai_distribution_service
 )
 async def auto_distribute_sections(payload: AutoDistributeRequest):
     return await ai_distribution_service.distribute_questions(payload)
+
+@router.post(
+    "/generate-paper-content",
+    response_model=List[Section],
+    summary="Generate question texts using LLM",
+    description="Fills in the manual_question_text fields using the AI service based on constraints."
+)
+async def generate_paper_content(payload: GeneratePaperContentRequest):
+    return await ai_distribution_service.generate_paper_content(payload)
 
 from app.schemas.question_paper import RegenerateQuestionRequest, MainQuestion
 

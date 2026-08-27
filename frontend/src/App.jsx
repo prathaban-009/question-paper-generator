@@ -3,13 +3,17 @@ import Header from './components/Header';
 import QuestionPaperPage from './components/question-paper/QuestionPaperPage';
 import SyllabusManagerPage from './components/syllabus/SyllabusManagerPage';
 import AssessmentSettingsPage from './components/question-paper/AssessmentSettingsPage';
+import Dashboard from './components/Dashboard';
 import { SYLLABUS_API_URL, apiClient } from './api/client';
 
 export default function App() {
   const [notification, setNotification] = useState(null);
-  const [currentView, setCurrentView] = useState('SYLLABUS_MANAGER'); // 'SYLLABUS_MANAGER' | 'ASSESSMENT_SETTINGS' | 'QUESTION_PAPER'
+  const [currentView, setCurrentView] = useState('DASHBOARD'); // 'DASHBOARD' | 'SYLLABUS_MANAGER' | 'ASSESSMENT_SETTINGS' | 'QUESTION_PAPER'
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [assessmentConfig, setAssessmentConfig] = useState(null);
+  const [dashboardViewPaperId, setDashboardViewPaperId] = useState(null);
+
+  const [resumePaperId, setResumePaperId] = useState(null);
 
   const handleSearchSyllabus = async () => {
     try {
@@ -29,6 +33,12 @@ export default function App() {
 
   const handleGoToQuestionPaper = (config) => {
     setAssessmentConfig(config);
+    setResumePaperId(null);
+    setCurrentView('QUESTION_PAPER');
+  };
+
+  const handleContinueEditing = (paperId) => {
+    setResumePaperId(paperId);
     setCurrentView('QUESTION_PAPER');
   };
 
@@ -40,9 +50,23 @@ export default function App() {
     setCurrentView('ASSESSMENT_SETTINGS');
   };
 
+  const handleGoToDashboard = () => {
+    setDashboardViewPaperId(null);
+    setCurrentView('DASHBOARD');
+  };
+
+  const handleCreateNewPaper = () => {
+    setCurrentView('SYLLABUS_MANAGER');
+  };
+
+  const handleViewPaper = (paperId) => {
+    setDashboardViewPaperId(paperId);
+    setCurrentView('DASHBOARD');
+  };
+
   return (
     <div className="container" style={{ maxWidth: '100%', minHeight: '100vh', background: '#f3f4f6' }}>
-      <Header onSearchSyllabus={handleSearchSyllabus} />
+      <Header onSearchSyllabus={handleSearchSyllabus} onGoToDashboard={handleGoToDashboard} currentView={currentView} />
 
       {notification && (
         <div style={{
@@ -60,8 +84,20 @@ export default function App() {
       )}
 
       <main>
+        {currentView === 'DASHBOARD' && (
+          <Dashboard 
+            onCreateNew={handleCreateNewPaper} 
+            initialViewingPaperId={dashboardViewPaperId} 
+            onContinueEditing={handleContinueEditing}
+          />
+        )}
+
         {currentView === 'SYLLABUS_MANAGER' && (
-          <SyllabusManagerPage onGoToQuestionPaper={handleGoToSettings} />
+          <SyllabusManagerPage 
+            onGoToQuestionPaper={handleGoToSettings} 
+            onViewPaper={handleViewPaper}
+            onContinueEditing={handleContinueEditing}
+          />
         )}
         
         {currentView === 'ASSESSMENT_SETTINGS' && (
@@ -80,7 +116,11 @@ export default function App() {
                 &larr; Back to Assessment Settings
               </button>
             </div>
-            <QuestionPaperPage initialConfig={assessmentConfig} />
+            <QuestionPaperPage 
+              initialConfig={assessmentConfig} 
+              resumePaperId={resumePaperId}
+              onFinish={() => handleGoToDashboard()} 
+            />
           </div>
         )}
       </main>

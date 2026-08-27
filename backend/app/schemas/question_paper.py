@@ -97,6 +97,7 @@ class QuestionPaperBase(BaseModel):
     total_marks: float = Field(default=100, ge=0, description="Total marks for the question paper")
     duration_minutes: int = Field(default=180, gt=0, description="Exam duration in minutes")
     created_by: str = Field(default="faculty_user", description="Creator User ID / Faculty Name")
+    status: str = Field(default="DRAFT", description="Status of the paper")
     context_config: ContextConfig = Field(default_factory=ContextConfig)
     sections: List[Section] = Field(default_factory=list)
     manual_fields: Optional[Dict[str, Any]] = Field(default=None, description="Allow custom manual fields globally")
@@ -146,7 +147,6 @@ class QuestionPaperUpdate(BaseModel):
 
 class QuestionPaperResponse(QuestionPaperBase):
     paper_id: str
-    status: str = "DRAFT"
     is_deleted: bool = False
     created_at: str
     updated_at: str
@@ -176,4 +176,9 @@ class RegenerateQuestionRequest(BaseModel):
     k_level_override: Optional[str] = Field(default=None)
     custom_instruction: Optional[str] = Field(default=None)
     paper_context: List[Section] = Field(default_factory=list, description="Existing generated questions for uniqueness constraint")
+
+class GeneratePaperContentRequest(BaseModel):
+    course_context: Optional[Dict[str, Any]] = Field(default=None, description="The syllabus context containing units")
+    sections: List[Section] = Field(..., description="The fully structured sections to generate text for")
+    total_marks: float = Field(..., ge=0, description="The total marks for the paper")
 

@@ -236,19 +236,37 @@ export default function QuestionReviewPage({ qp, courseContext, onConfirmPaper }
                       </div>
 
                       {/* Display Question Text */}
-                      {mq.manual_question_text && (
-                        <p style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: '#374151', lineHeight: '1.5' }}>
-                          {mq.manual_question_text}
-                        </p>
+                      {mq.manual_question_text !== undefined && mq.sub_questions.length === 0 && (
+                        <div style={{ marginBottom: '1rem' }}>
+                          {isLocked ? (
+                            <p style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: '#374151', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>
+                              {mq.manual_question_text}
+                            </p>
+                          ) : (
+                            <textarea
+                              value={mq.manual_question_text}
+                              onChange={(e) => qp.updateMainQuestion(selectedSectionIndex, qIdx, 'manual_question_text', e.target.value)}
+                              style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '1rem', lineHeight: '1.5', minHeight: '80px' }}
+                            />
+                          )}
+                        </div>
                       )}
 
                       {subqs.map((sq, sIdx) => (
                         <div key={sq.sub_question_id || sIdx} style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem', paddingLeft: '1.5rem' }}>
                           <span style={{ fontWeight: 'bold' }}>{sq.label})</span>
                           <div style={{ flex: 1 }}>
-                            <p style={{ margin: 0, color: '#4b5563', lineHeight: '1.5' }}>
-                              {sq.manual_question_text || `Auto-generated sub-question content mapped to unit...`}
-                            </p>
+                            {isLocked ? (
+                              <p style={{ margin: 0, color: '#4b5563', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>
+                                {sq.manual_question_text || `Auto-generated sub-question content mapped to unit...`}
+                              </p>
+                            ) : (
+                              <textarea
+                                value={sq.manual_question_text}
+                                onChange={(e) => qp.updateSubQuestion(selectedSectionIndex, qIdx, sIdx, 'manual_question_text', e.target.value)}
+                                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.95rem', lineHeight: '1.5', minHeight: '60px' }}
+                              />
+                            )}
                             <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem', fontSize: '0.75rem', color: '#9ca3af' }}>
                               <span>Marks: {sq.marks}</span>
                               <span>Level: {sq.knowledge_level}</span>
@@ -257,6 +275,52 @@ export default function QuestionReviewPage({ qp, courseContext, onConfirmPaper }
                           </div>
                         </div>
                       ))}
+
+                      {mq.alternative_question && (
+                        <div style={{ padding: '1.5rem', background: '#fef9c3', borderTop: '2px dashed #facc15' }}>
+                          <h4 style={{ margin: '0 0 1rem 0', color: '#a16207', fontWeight: 'bold' }}>OR Alternative</h4>
+                          
+                          {mq.alternative_question.manual_question_text !== undefined && mq.alternative_question.sub_questions.length === 0 && (
+                            <div style={{ marginBottom: '1rem' }}>
+                              {isLocked ? (
+                                <p style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: '#374151', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>
+                                  {mq.alternative_question.manual_question_text}
+                                </p>
+                              ) : (
+                                <textarea
+                                  value={mq.alternative_question.manual_question_text}
+                                  onChange={(e) => qp.updateAlternative(selectedSectionIndex, qIdx, 'manual_question_text', e.target.value)}
+                                  style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '1rem', lineHeight: '1.5', minHeight: '80px' }}
+                                />
+                              )}
+                            </div>
+                          )}
+
+                          {mq.alternative_question.sub_questions.map((sq, sIdx) => (
+                            <div key={sq.sub_question_id || sIdx} style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem', paddingLeft: '1.5rem' }}>
+                              <span style={{ fontWeight: 'bold' }}>{sq.label})</span>
+                              <div style={{ flex: 1 }}>
+                                {isLocked ? (
+                                  <p style={{ margin: 0, color: '#4b5563', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}>
+                                    {sq.manual_question_text || `Auto-generated sub-question content mapped to unit...`}
+                                  </p>
+                                ) : (
+                                  <textarea
+                                    value={sq.manual_question_text}
+                                    onChange={(e) => qp.updateAlternativeSubQuestion(selectedSectionIndex, qIdx, sIdx, 'manual_question_text', e.target.value)}
+                                    style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.95rem', lineHeight: '1.5', minHeight: '60px' }}
+                                  />
+                                )}
+                                <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem', fontSize: '0.75rem', color: '#9ca3af' }}>
+                                  <span>Marks: {sq.marks}</span>
+                                  <span>Level: {sq.knowledge_level}</span>
+                                  <span>Difficulty: {sq.difficulty}</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

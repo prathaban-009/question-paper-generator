@@ -12,6 +12,9 @@ export default function MainQuestionList({
   deleteSubQuestion,
   toggleAlternative,
   updateAlternative,
+  addAlternativeSubQuestion,
+  updateAlternativeSubQuestion,
+  deleteAlternativeSubQuestion,
   getQuestionNumber,
   getSubQuestionLabel,
   courseContext
@@ -33,6 +36,9 @@ export default function MainQuestionList({
           deleteSubQuestion={deleteSubQuestion}
           toggleAlternative={toggleAlternative}
           updateAlternative={updateAlternative}
+          addAlternativeSubQuestion={addAlternativeSubQuestion}
+          updateAlternativeSubQuestion={updateAlternativeSubQuestion}
+          deleteAlternativeSubQuestion={deleteAlternativeSubQuestion}
           getSubQuestionLabel={getSubQuestionLabel}
           courseContext={courseContext}
         />

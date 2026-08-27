@@ -5,10 +5,30 @@ from app.schemas.question_paper import (
     QuestionPaperCreate,
     QuestionPaperUpdate,
     QuestionPaperResponse,
+    AutoDistributeRequest,
+    GeneratePaperContentRequest,
+    Section
 )
 from app.services.question_paper_service import question_paper_service
+from app.services.ai_distribution_service import ai_distribution_service
 
 router = APIRouter()
+
+@router.post("/auto-distribute-ai", response_model=List[Section])
+async def auto_distribute_ai(payload: AutoDistributeRequest):
+    try:
+        distributed_sections = await ai_distribution_service.distribute_questions(payload)
+        return distributed_sections
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/generate-paper-content", response_model=List[Section])
+async def generate_paper_content(payload: GeneratePaperContentRequest):
+    try:
+        updated_sections = await ai_distribution_service.generate_paper_content(payload)
+        return updated_sections
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/", response_model=QuestionPaperResponse)
 async def create_question_paper(payload: QuestionPaperCreate):

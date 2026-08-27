@@ -1,5 +1,25 @@
 import { API_BASE } from './client';
 
+function flattenObject(obj, parentKey = "", result = {}) {
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      const newKey = parentKey ? `${parentKey}.${key}` : key;
+      const value = obj[key];
+
+      if (
+        typeof value === "object" &&
+        value !== null &&
+        !Array.isArray(value)
+      ) {
+        flattenObject(value, newKey, result);
+      } else {
+        result[newKey] = value;
+      }
+    }
+  }
+
+  return result;
+}
 export const questionPaperService = {
   async getPapers(filters = {}) {
     const params = new URLSearchParams(filters);
@@ -15,6 +35,7 @@ export const questionPaperService = {
   },
 
   async createPaper(payload) {
+    console.log(flattenObject(payload));
     const res = await fetch(`${API_BASE}/question-papers/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -38,6 +59,19 @@ export const questionPaperService = {
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.detail || 'Failed to generate AI distribution');
+    }
+    return res.json();
+  },
+
+  async generatePaperContent(payload) {
+    const res = await fetch(`${API_BASE}/question-papers/generate-paper-content`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || 'Failed to generate paper content');
     }
     return res.json();
   },
